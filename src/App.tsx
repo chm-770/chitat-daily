@@ -287,17 +287,31 @@ export default function App() {
     const lastBatch = undoStack[undoStack.length - 1];
     setUndoStack((prev) => prev.slice(0, prev.length - 1));
 
+    // The lessons these items belong to: once an item is unread again, the lesson is not finished
+    const LESSON_OF_PREFIX: [string, DailyStudyKey, StudyCategory][] = [
+      ['chumash_', 'chumash', 'chumash'],
+      ['tehillim_', 'tehillim', 'tehillim'],
+      ['tanya_', 'tanya', 'tanya'],
+      ['rambam_', 'rambam', 'rambam'],
+    ];
+    const lessons = LESSON_OF_PREFIX.filter(([prefix]) => lastBatch.some((id) => id.startsWith(prefix)));
+
     setProgress((prev) => {
       const updatedReadItemIds = { ...(prev.readItemIds || {}) };
       lastBatch.forEach((id) => {
         updatedReadItemIds[id] = false;
       });
-
-      return {
-        ...prev,
-        readItemIds: updatedReadItemIds,
-      };
+      const next = { ...prev, readItemIds: updatedReadItemIds };
+      lessons.forEach(([, key]) => {
+        next[key] = false;
+      });
+      return next;
     });
+
+    // Finishing the last item moved on to the next lesson: come back to it
+    if (lessons.length === 1 && currentCategory !== lessons[0][2]) {
+      setCurrentCategory(lessons[0][2]);
+    }
   };
 
   const handleSetProgressCompleted = (key: DailyStudyKey, completed: boolean) => {
